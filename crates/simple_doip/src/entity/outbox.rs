@@ -417,7 +417,7 @@ mod tests {
         let mut outbox = Outbox::<256>::new();
         let through = outbox.control.push(&ack()).unwrap();
         outbox.push(&response(8)).unwrap();
-        assert!(outbox.control.pending().is_empty());
+        assert_eq!(outbox.control.pending(), []);
         assert!(!outbox.control_written_through(through));
         let (frame, _) = outbox.next();
         outbox.advance(frame, 1);
