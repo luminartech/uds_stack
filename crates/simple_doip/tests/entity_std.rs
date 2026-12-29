@@ -115,16 +115,14 @@ async fn a_surplus_connection_is_accepted_and_closed() {
         let mut byte = [0u8; 1];
         surplus.read(&mut byte).await.unwrap_or(0)
     };
-    let entity = async {
-        let mut buf = [0u8; 64];
-        let event = entity.next_event(&mut buf, None).await;
-        panic!("the entity reported {event:?}")
-    };
+    let mut buf = [0u8; 64];
 
     let read = timeout(PATIENCE, async {
         tokio::select! {
             read = clients => read,
-            () = entity => unreachable!(),
+            event = entity.next_event(&mut buf, None) => {
+                panic!("the entity reported {event:?}")
+            }
         }
     })
     .await

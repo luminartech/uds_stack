@@ -14,8 +14,8 @@
 use core::future::Future;
 
 use doip_loopback::{
-    ENTITY, FUNCTIONAL, Loopback, SensorEntity, Then, advance, answered, ask, exchange,
-    next, on_loopback, send, serve_until,
+    ENTITY, FUNCTIONAL, Loopback, SensorEntity, Then, answered, ask, exchange, next,
+    on_loopback, run_clock, send, serve_until,
 };
 use simple_doip::TaType;
 use simple_doip::messages::RoutingActivationResponseCode;
@@ -316,12 +316,10 @@ fn a_silent_first_connection_gives_way_to_the_second() {
                 // The clock moves in steps, giving the entity real time to act between
                 // them, until the second is decided: past `T_TCP_Alive_Check` once the
                 // check is sent, however late the second's activation arrives.
-                () = async {
-                    loop {
-                        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
-                        advance(embassy_time::Duration::from_millis(100));
-                    }
-                } => unreachable!(),
+                never = run_clock(
+                    std::time::Duration::from_millis(20),
+                    embassy_time::Duration::from_millis(100),
+                ) => match never {},
             };
             assert_eq!(
                 ask(&mut second, &[0x3E, 0x00]).await,

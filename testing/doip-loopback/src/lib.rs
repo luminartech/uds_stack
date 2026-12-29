@@ -27,6 +27,7 @@
     reason = "a test harness: a failed expectation is the test failing"
 )]
 
+use core::convert::Infallible;
 use core::future::Future;
 use core::pin::Pin;
 use std::net::SocketAddr;
@@ -275,12 +276,19 @@ pub async fn ticking<F: Future>(future: F, step: embassy_time::Duration) -> F::O
     tokio::select! {
         biased;
         output = future => output,
-        () = async {
-            loop {
-                tokio::time::sleep(std::time::Duration::from_millis(5)).await;
-                advance(step);
-            }
-        } => unreachable!("the clock never stops"),
+        never = run_clock(std::time::Duration::from_millis(5), step) => match never {},
+    }
+}
+
+/// Moves the mock clock on by `step` after every `pause` of real time, for as long as it
+/// is polled.
+pub async fn run_clock(
+    pause: std::time::Duration,
+    step: embassy_time::Duration,
+) -> Infallible {
+    loop {
+        tokio::time::sleep(pause).await;
+        advance(step);
     }
 }
 
